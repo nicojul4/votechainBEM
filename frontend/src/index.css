@@ -1,0 +1,161 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #0e0e13;
+    color: #f3f4f6;
+  }
+
+  body,
+  p,
+  input,
+  textarea,
+  select {
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  nav,
+  button,
+  label {
+    font-family: 'Poppins', 'Inter', system-ui, sans-serif;
+  }
+}
+
+.font-display {
+  font-family: 'Anton', Impact, sans-serif !important;
+  letter-spacing: 0.02em;
+}
+
+@keyframes cloudDriftLeft {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(8%, -12px, 0) scale(1.06);
+  }
+}
+
+@keyframes cloudDriftRight {
+  0%,
+  100% {
+    transform: translate3d(5%, 0px, 0) scale(1.02);
+  }
+  50% {
+    transform: translate3d(-8%, 10px, 0) scale(1);
+  }
+}
+
+.animate-cloud-1 {
+  animation: cloudDriftLeft 14s ease-in-out infinite;
+}
+
+.animate-cloud-2 {
+  animation: cloudDriftRight 18s ease-in-out infinite;
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 5.5s ease-in-out infinite;
+}
+
+.animate-float-slow-delayed {
+  animation: floatSlow 6.5s ease-in-out 1.2s infinite;
+}
+
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marqueeScroll 22s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-[#FBF7DF] hover:bg-pradita-gold text-[#0E0E13] font-bold py-2.5 px-5 rounded-lg transition-all duration-200;
+  }
+
+  .btn-secondary {
+    @apply bg-pradita-gold hover:bg-[#FBF7DF] text-[#0E0E13] font-bold py-2.5 px-5 rounded-lg transition-all duration-200;
+  }
+
+  .btn-outline {
+    @apply border border-[#FBF7DF]/40 hover:border-[#FBF7DF] text-[#FBF7DF] hover:bg-[#FBF7DF]/10 font-semibold py-2.5 px-5 rounded-lg transition-all duration-200;
+  }
+
+  .card {
+    @apply bg-[#16161F] rounded-xl shadow-lg p-6 border border-white/10 text-gray-100;
+  }
+
+  /* Override light text utilities inside dark cards for high contrast */
+  .card .text-pradita-navy {
+    color: #fbf7df;
+  }
+
+  .card .text-pradita-gray-600,
+  .card .text-pradita-gray-700 {
+    color: #9ca3af;
+  }
+
+  .card .text-pradita-gray-500 {
+    color: #9ca3af;
+  }
+
+  .card .bg-pradita-gray-50 {
+    background-color: #1e1e2a;
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .input-field {
+    @apply w-full px-4 py-2.5 bg-[#0E0E13] text-white placeholder-gray-500 border border-white/15 rounded-lg focus:ring-2 focus:ring-pradita-gold focus:border-transparent outline-none;
+  }
+
+  .alert-error {
+    @apply bg-red-500/15 border border-red-500/40 text-red-300 px-4 py-3 rounded-lg;
+  }
+
+  .alert-success {
+    @apply bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 px-4 py-3 rounded-lg;
+  }
+
+  .alert-warning {
+    @apply bg-amber-500/15 border border-amber-500/40 text-amber-200 px-4 py-3 rounded-lg;
+  }
+
+  .alert-info {
+    @apply bg-blue-500/15 border border-blue-500/40 text-blue-200 px-4 py-3 rounded-lg;
+  }
+}
