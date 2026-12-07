@@ -425,25 +425,7 @@ This project is licensed under the MIT License - see the [LICENSE](./LICENSE) fi
 **Built with ❤️ by Nicolas, Bentley & Mark**  
 **Pradita University - 2024**
 
-🚀 **Transparent. Secure. Real-time.** 🚀
-
----
-
-## 📸 Screenshots
-
-### Admin Dashboard
-![Admin Dashboard](./docs/screenshots/admin-dashboard.png)
-*Coming soon - Task 10*
-
-### Voting Booth
-![Voting Booth](./docs/screenshots/voting-booth.png)
-*Coming soon - Task 10*
-
-### Live Results
-![Live Results](./docs/screenshots/live-results.png)
-*Coming soon - Task 10*
-
----
+🚀 **Transparent. Secure. Real-time.** 
 
 **Last Updated:** December 7, 2024  
 **Version:** 1.0.0-alpha  
