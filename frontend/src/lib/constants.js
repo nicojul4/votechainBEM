@@ -51,7 +51,7 @@ export const NETWORKS = {
   sepolia: {
     chainId: '0xaa36a7', // 11155111
     chainName: 'Sepolia Testnet',
-    rpcUrl: import.meta.env.VITE_SEPOLIA_RPC_URL || 'https://sepolia.infura.io/v3/YOUR_KEY',
+    rpcUrl: import.meta.env.VITE_SEPOLIA_RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
     blockExplorer: 'https://sepolia.etherscan.io',
   },
 };

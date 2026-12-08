@@ -9,6 +9,7 @@ import { useWallet } from '@hooks/useWallet';
 import { useRoleCheck } from '@hooks/useRoleCheck';
 import { shortenAddress, getNetworkName } from '@utils/formatters';
 import { APP_INFO, ROLE_NAMES, ROLES } from '@lib/constants';
+import contractInfo from '@lib/contractInfo.json';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Beranda' },
@@ -22,6 +23,7 @@ export default function Header() {
   const location = useLocation();
   const { account, isConnected, isConnecting, connect, disconnect, switchNetwork, chainId, error } = useWallet();
   const { isAdmin, isVerifier, isVoter, loading } = useRoleCheck();
+  const targetChainId = contractInfo.chainId || 31337;
 
   const getRoleName = () => {
     if (loading) return 'Loading...';
@@ -85,13 +87,13 @@ export default function Header() {
           <div className="flex items-center space-x-2.5">
             {isConnected ? (
               <>
-                {chainId !== 31337 ? (
+                {chainId !== targetChainId ? (
                   <button
-                    onClick={() => switchNetwork(31337)}
+                    onClick={() => switchNetwork(targetChainId)}
                     className="bg-yellow-400 hover:bg-yellow-300 text-[#0E0E13] px-3 py-1.5 rounded-lg text-xs font-bold transition-colors animate-pulse"
-                    title="Klik untuk pindah otomatis ke jaringan Hardhat Localhost (Chain ID 31337)"
+                    title={`Klik untuk pindah otomatis ke jaringan ${targetChainId === 11155111 ? 'Sepolia' : 'Localhost'}`}
                   >
-                    ⚠️ Ganti ke Localhost (31337)
+                    ⚠️ Ganti ke {targetChainId === 11155111 ? 'Sepolia' : 'Localhost'}
                   </button>
                 ) : (
                   <div className="hidden sm:flex items-center space-x-2 bg-white/5 border border-white/10 px-3 py-1.5 rounded-lg">

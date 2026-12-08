@@ -95,19 +95,15 @@ npm install
 
 ### Running Locally
 
-**Terminal 1 - Start Hardhat Node:**
+**Terminal 1 - Start blockchain and deploy:**
 ```bash
 cd blockchain
-npx hardhat node
+npm run deploy:local
 ```
 
-**Terminal 2 - Deploy Contract:**
-```bash
-cd blockchain
-npx hardhat run scripts/deploy.js --network localhost
-```
+Perintah ini otomatis menjalankan Hardhat node di latar belakang bila belum aktif, lalu deploy kontrak. Node tetap berjalan agar frontend dan MetaMask dapat terhubung.
 
-**Terminal 3 - Start Frontend:**
+**Terminal 2 - Start Frontend:**
 ```bash
 cd frontend
 npm run dev

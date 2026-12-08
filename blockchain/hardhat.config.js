@@ -31,6 +31,7 @@ module.exports = {
             url: SEPOLIA_RPC_URL,
             accounts: [PRIVATE_KEY],
             chainId: 11155111,
+            timeout: 120000,
           },
         }
       : {}),

@@ -1,7 +1,7 @@
 {
-  "address": "0x5FbDB2315678afecb367f032d93F642f64180aa3",
-  "network": "localhost",
-  "chainId": 31337,
+  "address": "0xC21c4Cc3Cf5d5B169EF9d2F6FDD926A7EA7B4661",
+  "network": "sepolia",
+  "chainId": 11155111,
   "abi": [
     {
       "inputs": [

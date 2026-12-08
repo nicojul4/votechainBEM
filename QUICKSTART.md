@@ -51,18 +51,12 @@ Address: 0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC
 
 ## ▶️ Running the Application
 
-### Terminal 1: Start Hardhat Node
+### Terminal 1: Start blockchain and deploy
 ```bash
 cd blockchain
-npx hardhat node
+npm run deploy:local
 ```
-**Leave this running!** It will show you 20 test accounts with 10,000 ETH each.
-
-### Terminal 2: Deploy Contract
-```bash
-cd blockchain
-npx hardhat run scripts/deploy.js --network localhost
-```
+Perintah ini otomatis menyalakan Hardhat node di latar belakang bila belum aktif, lalu melakukan deploy. Node tetap berjalan di `http://127.0.0.1:8545` untuk frontend dan MetaMask.
 
 **Expected output:**
 ```
@@ -75,7 +69,7 @@ Seeding 2 pasangan calon demo...
 ABI & contract address disimpan ke: /home/nicolas/pemilihanBEM/frontend/src/lib/contractInfo.json
 ```
 
-### Terminal 3: Start Frontend
+### Terminal 2: Start Frontend
 ```bash
 cd frontend
 npm run dev

@@ -84,25 +84,29 @@ export function WalletProvider({ children }) {
       });
     } catch (err) {
       const code = err?.code || err?.data?.originalError?.code;
-      if (code === 4902 || targetChainId === 31337) {
+      if (code === 4902 || targetChainId === 31337 || targetChainId === 11155111) {
         try {
+          const chainParams =
+            targetChainId === 11155111
+              ? {
+                  chainId: '0xaa36a7',
+                  chainName: 'Sepolia Testnet',
+                  nativeCurrency: { name: 'SepoliaETH', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: ['https://ethereum-sepolia-rpc.publicnode.com'],
+                  blockExplorerUrls: ['https://sepolia.etherscan.io'],
+                }
+              : {
+                  chainId: '0x7a69',
+                  chainName: 'Localhost 8545 (Hardhat)',
+                  nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
+                  rpcUrls: ['http://localhost:8545'],
+                };
           await window.ethereum.request({
             method: 'wallet_addEthereumChain',
-            params: [
-              {
-                chainId: '0x7a69',
-                chainName: 'Localhost 8545 (Hardhat)',
-                nativeCurrency: {
-                  name: 'Ether',
-                  symbol: 'ETH',
-                  decimals: 18,
-                },
-                rpcUrls: ['http://localhost:8545'],
-              },
-            ],
+            params: [chainParams],
           });
         } catch (addErr) {
-          setError(addErr.message || 'Gagal menambahkan jaringan Localhost 8545');
+          setError(addErr.message || 'Gagal menambahkan jaringan');
         }
       } else {
         setError(err.message);
