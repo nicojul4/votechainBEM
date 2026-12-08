@@ -43,6 +43,18 @@ export default function CandidateManager() {
 
   useEffect(() => {
     fetchCandidates();
+
+    if (contract) {
+      const handleRefresh = () => {
+        fetchCandidates();
+      };
+      contract.on('NewElectionStarted', handleRefresh);
+      contract.on('VoteCast', handleRefresh);
+      return () => {
+        contract.off('NewElectionStarted', handleRefresh);
+        contract.off('VoteCast', handleRefresh);
+      };
+    }
   }, [contract]);
 
   const handleAddCandidate = async (e) => {

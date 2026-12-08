@@ -81,12 +81,14 @@ export default function LiveResults() {
     activeContract.on('PhaseChanged', handleUpdate);
     activeContract.on('CandidateAdded', handleUpdate);
     activeContract.on('VoterRegistered', handleUpdate);
+    activeContract.on('NewElectionStarted', handleUpdate);
 
     return () => {
       activeContract.off('VoteCast', handleUpdate);
       activeContract.off('PhaseChanged', handleUpdate);
       activeContract.off('CandidateAdded', handleUpdate);
       activeContract.off('VoterRegistered', handleUpdate);
+      activeContract.off('NewElectionStarted', handleUpdate);
     };
   }, [activeContract, fetchResults]);
 

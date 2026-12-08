@@ -1,5 +1,5 @@
 {
-  "address": "0xC21c4Cc3Cf5d5B169EF9d2F6FDD926A7EA7B4661",
+  "address": "0xb704dEAA929e83983B8f38ea040ae924b2D4CB60",
   "network": "sepolia",
   "chainId": 11155111,
   "abi": [
@@ -370,6 +370,25 @@
       "inputs": [
         {
           "indexed": true,
+          "internalType": "uint256",
+          "name": "newRound",
+          "type": "uint256"
+        },
+        {
+          "indexed": false,
+          "internalType": "string",
+          "name": "title",
+          "type": "string"
+        }
+      ],
+      "name": "NewElectionStarted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
+          "indexed": true,
           "internalType": "enum VoteChainBEM.Phase",
           "name": "previousPhase",
           "type": "uint8"
@@ -662,6 +681,19 @@
     },
     {
       "inputs": [],
+      "name": "currentRound",
+      "outputs": [
+        {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
       "name": "electionTitle",
       "outputs": [
         {
@@ -846,7 +878,7 @@
       "inputs": [
         {
           "internalType": "bytes32",
-          "name": "",
+          "name": "nimHash",
           "type": "bytes32"
         }
       ],
@@ -865,7 +897,7 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "",
+          "name": "wallet",
           "type": "address"
         }
       ],
@@ -908,7 +940,7 @@
       "inputs": [
         {
           "internalType": "bytes32",
-          "name": "",
+          "name": "nimHash",
           "type": "bytes32"
         }
       ],
@@ -927,7 +959,7 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "",
+          "name": "wallet",
           "type": "address"
         }
       ],
@@ -1044,6 +1076,40 @@
     {
       "inputs": [
         {
+          "internalType": "uint256",
+          "name": "",
+          "type": "uint256"
+        }
+      ],
+      "name": "roundSummaries",
+      "outputs": [
+        {
+          "internalType": "string",
+          "name": "title",
+          "type": "string"
+        },
+        {
+          "internalType": "uint256",
+          "name": "candidateCount",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "totalVotes",
+          "type": "uint256"
+        },
+        {
+          "internalType": "uint256",
+          "name": "totalRegisteredVoters",
+          "type": "uint256"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
           "internalType": "address",
           "name": "from",
           "type": "address"
@@ -1132,6 +1198,24 @@
         }
       ],
       "name": "setPhase",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "string",
+          "name": "newTitle",
+          "type": "string"
+        },
+        {
+          "internalType": "bool",
+          "name": "keepCandidates",
+          "type": "bool"
+        }
+      ],
+      "name": "startNewElection",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"
@@ -1240,7 +1324,7 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "",
+          "name": "wallet",
           "type": "address"
         }
       ],
@@ -1259,7 +1343,7 @@
       "inputs": [
         {
           "internalType": "address",
-          "name": "",
+          "name": "wallet",
           "type": "address"
         }
       ],

@@ -256,4 +256,43 @@ describe("VoteChainBEM Smart Contract", function () {
       ).to.be.revertedWithCustomError(contract, "InvalidCandidate");
     });
   });
+
+  describe("4. Multi-Periode Pemilu (currentRound)", function () {
+    it("memulai periode baru setelah Ended sambil mengarsipkan ringkasan periode sebelumnya", async function () {
+      const { contract, admin, verifier, voter1 } = await deployFixture();
+      await contract.connect(admin).addCandidate("Paslon 01", "Visi 1");
+      await contract.connect(admin).addCandidate("Paslon 02", "Visi 2");
+      await contract
+        .connect(verifier)
+        .registerVoter(voter1.address, hashNim("202401001"));
+      await contract.connect(admin).setPhase(1);
+      await contract.connect(voter1).castVote(1);
+      await contract.connect(admin).setPhase(2);
+
+      // Mulai periode baru dengan mempertahankan kandidat (voteCount direset ke 0)
+      await expect(contract.connect(admin).startNewElection("", true))
+        .to.emit(contract, "NewElectionStarted")
+        .withArgs(2, ELECTION_TITLE);
+
+      expect(await contract.currentRound()).to.equal(2);
+      expect(await contract.currentPhase()).to.equal(0);
+      expect(await contract.totalVotes()).to.equal(0);
+      expect(await contract.totalRegisteredVoters()).to.equal(0);
+      expect(await contract.candidateCount()).to.equal(2);
+      expect(await contract.isRegisteredWallet(voter1.address)).to.be.false;
+
+      // Arsip periode 1 tetap tersimpan
+      const round1 = await contract.roundSummaries(1);
+      expect(round1.totalVotes).to.equal(1);
+      expect(round1.totalRegisteredVoters).to.equal(1);
+
+      // Voter bisa mendaftar & memilih lagi di periode 2
+      await contract
+        .connect(verifier)
+        .registerVoter(voter1.address, hashNim("202401001"));
+      await contract.connect(admin).setPhase(1);
+      await contract.connect(voter1).castVote(2);
+      expect(await contract.totalVotes()).to.equal(1);
+    });
+  });
 });

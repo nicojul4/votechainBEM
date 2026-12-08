@@ -9,7 +9,8 @@ import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol
  * @title VoteChainBEM
  * @notice Sistem E-Voting terdesentralisasi untuk Pemilihan Umum BEM Pradita University.
  * @dev Mengimplementasikan RBAC (KPU Admin & Verifikator DPT), Phase State Machine,
- *      Dual Anti-Double Voting (Wallet + Hash NIM), dan Proof-of-Vote Soulbound Token (ERC-721).
+ *      Dual Anti-Double Voting (Wallet + Hash NIM), Proof-of-Vote Soulbound Token (ERC-721),
+ *      serta dukungan Multi-Periode Pemilu (currentRound) tanpa menghapus riwayat periode sebelumnya.
  */
 contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
     bytes32 public constant VERIFIER_ROLE = keccak256("VERIFIER_ROLE");
@@ -27,25 +28,35 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
         uint256 voteCount;
     }
 
+    struct RoundSummary {
+        string title;
+        uint256 candidateCount;
+        uint256 totalVotes;
+        uint256 totalRegisteredVoters;
+    }
+
     string public electionTitle;
     Phase public currentPhase;
+    uint256 public currentRound = 1;
     uint256 public candidateCount;
     uint256 public totalVotes;
     uint256 public totalRegisteredVoters;
 
     uint256 private _nextTokenId = 1;
 
-    mapping(uint256 => Candidate) private _candidates;
-    mapping(address => bool) public isRegisteredWallet;
-    mapping(bytes32 => bool) public isRegisteredNim;
-    mapping(address => bytes32) public walletToNimHash;
-    mapping(address => bool) public hasVotedWallet;
-    mapping(bytes32 => bool) public hasVotedNim;
-    mapping(address => uint256) public voterTokenId;
+    mapping(uint256 => RoundSummary) public roundSummaries;
+    mapping(uint256 => mapping(uint256 => Candidate)) private _candidatesByRound;
+    mapping(uint256 => mapping(address => bool)) private _registeredWallet;
+    mapping(uint256 => mapping(bytes32 => bool)) private _registeredNim;
+    mapping(uint256 => mapping(address => bytes32)) private _walletToNimHash;
+    mapping(uint256 => mapping(address => bool)) private _votedWallet;
+    mapping(uint256 => mapping(bytes32 => bool)) private _votedNim;
+    mapping(uint256 => mapping(address => uint256)) private _voterTokenId;
 
     event CandidateAdded(uint256 indexed candidateId, string name);
     event PhaseChanged(Phase indexed previousPhase, Phase indexed newPhase);
     event ElectionTitleUpdated(string newTitle);
+    event NewElectionStarted(uint256 indexed newRound, string title);
     event VoterRegistered(
         address indexed wallet,
         bytes32 indexed nimHash,
@@ -93,6 +104,30 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
 
         _grantRole(DEFAULT_ADMIN_ROLE, msg.sender);
         _grantRole(VERIFIER_ROLE, msg.sender);
+    }
+
+    function isRegisteredWallet(address wallet) external view returns (bool) {
+        return _registeredWallet[currentRound][wallet];
+    }
+
+    function isRegisteredNim(bytes32 nimHash) external view returns (bool) {
+        return _registeredNim[currentRound][nimHash];
+    }
+
+    function walletToNimHash(address wallet) external view returns (bytes32) {
+        return _walletToNimHash[currentRound][wallet];
+    }
+
+    function hasVotedWallet(address wallet) external view returns (bool) {
+        return _votedWallet[currentRound][wallet];
+    }
+
+    function hasVotedNim(bytes32 nimHash) external view returns (bool) {
+        return _votedNim[currentRound][nimHash];
+    }
+
+    function voterTokenId(address wallet) external view returns (uint256) {
+        return _voterTokenId[currentRound][wallet];
     }
 
     /**
@@ -147,7 +182,7 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
         }
 
         uint256 newId = ++candidateCount;
-        _candidates[newId] = Candidate({
+        _candidatesByRound[currentRound][newId] = Candidate({
             id: newId,
             name: name,
             visionMission: visionMission,
@@ -174,6 +209,56 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
     }
 
     /**
+     * @notice Memulai periode pemilu baru setelah fase Ended tanpa menghapus riwayat periode sebelumnya.
+     * @param newTitle Judul pemilu baru (kosongkan untuk mempertahankan judul sebelumnya).
+     * @param keepCandidates Jika true, daftar kandidat periode sebelumnya disalin dengan suara direset ke 0.
+     */
+    function startNewElection(
+        string calldata newTitle,
+        bool keepCandidates
+    ) external onlyRole(DEFAULT_ADMIN_ROLE) inPhase(Phase.Ended) {
+        uint256 prevRound = currentRound;
+        uint256 prevCandidateCount = candidateCount;
+
+        roundSummaries[prevRound] = RoundSummary({
+            title: electionTitle,
+            candidateCount: prevCandidateCount,
+            totalVotes: totalVotes,
+            totalRegisteredVoters: totalRegisteredVoters
+        });
+
+        uint256 nextRound = prevRound + 1;
+        currentRound = nextRound;
+
+        if (bytes(newTitle).length > 0) {
+            electionTitle = newTitle;
+            emit ElectionTitleUpdated(newTitle);
+        }
+
+        if (keepCandidates) {
+            for (uint256 i = 1; i <= prevCandidateCount; ++i) {
+                Candidate storage prevCandidate = _candidatesByRound[prevRound][i];
+                _candidatesByRound[nextRound][i] = Candidate({
+                    id: i,
+                    name: prevCandidate.name,
+                    visionMission: prevCandidate.visionMission,
+                    voteCount: 0
+                });
+            }
+            candidateCount = prevCandidateCount;
+        } else {
+            candidateCount = 0;
+        }
+
+        totalVotes = 0;
+        totalRegisteredVoters = 0;
+        currentPhase = Phase.Registration;
+
+        emit NewElectionStarted(nextRound, electionTitle);
+        emit PhaseChanged(Phase.Ended, Phase.Registration);
+    }
+
+    /**
      * @notice Mendaftarkan pemilih ke DPT on-chain menggunakan wallet & hash NIM (keccak256(nim, salt)).
      */
     function registerVoter(
@@ -186,16 +271,16 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
         if (nimHash == bytes32(0)) {
             revert ZeroNimHash();
         }
-        if (isRegisteredWallet[wallet]) {
+        if (_registeredWallet[currentRound][wallet]) {
             revert WalletAlreadyRegistered(wallet);
         }
-        if (isRegisteredNim[nimHash]) {
+        if (_registeredNim[currentRound][nimHash]) {
             revert NimAlreadyRegistered(nimHash);
         }
 
-        isRegisteredWallet[wallet] = true;
-        isRegisteredNim[nimHash] = true;
-        walletToNimHash[wallet] = nimHash;
+        _registeredWallet[currentRound][wallet] = true;
+        _registeredNim[currentRound][nimHash] = true;
+        _walletToNimHash[currentRound][wallet] = nimHash;
         unchecked {
             ++totalRegisteredVoters;
         }
@@ -209,37 +294,37 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
     function castVote(
         uint256 candidateId
     ) external nonReentrant inPhase(Phase.Voting) {
-        if (!isRegisteredWallet[msg.sender]) {
+        if (!_registeredWallet[currentRound][msg.sender]) {
             revert NotRegisteredVoter(msg.sender);
         }
-        if (hasVotedWallet[msg.sender]) {
+        if (_votedWallet[currentRound][msg.sender]) {
             revert AlreadyVotedWallet(msg.sender);
         }
 
-        bytes32 nimHash = walletToNimHash[msg.sender];
-        if (hasVotedNim[nimHash]) {
+        bytes32 nimHash = _walletToNimHash[currentRound][msg.sender];
+        if (_votedNim[currentRound][nimHash]) {
             revert AlreadyVotedNim(nimHash);
         }
         if (candidateId == 0 || candidateId > candidateCount) {
             revert InvalidCandidate(candidateId);
         }
 
-        hasVotedWallet[msg.sender] = true;
-        hasVotedNim[nimHash] = true;
+        _votedWallet[currentRound][msg.sender] = true;
+        _votedNim[currentRound][nimHash] = true;
         unchecked {
-            ++_candidates[candidateId].voteCount;
+            ++_candidatesByRound[currentRound][candidateId].voteCount;
             ++totalVotes;
         }
 
         uint256 tokenId = _nextTokenId++;
-        voterTokenId[msg.sender] = tokenId;
+        _voterTokenId[currentRound][msg.sender] = tokenId;
         _safeMint(msg.sender, tokenId);
 
         emit VoteCast(msg.sender, candidateId, tokenId, block.timestamp);
     }
 
     /**
-     * @notice Mengambil data satu pasangan calon berdasarkan ID (1-based).
+     * @notice Mengambil data satu pasangan calon berdasarkan ID (1-based) pada periode aktif.
      */
     function getCandidate(
         uint256 candidateId
@@ -247,16 +332,16 @@ contract VoteChainBEM is ERC721, AccessControl, ReentrancyGuard {
         if (candidateId == 0 || candidateId > candidateCount) {
             revert InvalidCandidate(candidateId);
         }
-        return _candidates[candidateId];
+        return _candidatesByRound[currentRound][candidateId];
     }
 
     /**
-     * @notice Mengambil seluruh daftar pasangan calon beserta perolehan suaranya.
+     * @notice Mengambil seluruh daftar pasangan calon beserta perolehan suaranya pada periode aktif.
      */
     function getAllCandidates() external view returns (Candidate[] memory) {
         Candidate[] memory list = new Candidate[](candidateCount);
         for (uint256 i = 0; i < candidateCount; ++i) {
-            list[i] = _candidates[i + 1];
+            list[i] = _candidatesByRound[currentRound][i + 1];
         }
         return list;
     }

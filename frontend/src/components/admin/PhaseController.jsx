@@ -11,6 +11,8 @@ import { PHASES, PHASE_NAMES } from '@lib/constants';
 export default function PhaseController() {
   const { contract } = useContract();
   const [currentPhase, setCurrentPhase] = useState(null);
+  const [currentRound, setCurrentRound] = useState(1);
+  const [keepCandidates, setKeepCandidates] = useState(true);
   const [candidateCount, setCandidateCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [txLoading, setTxLoading] = useState(false);
@@ -22,10 +24,13 @@ export default function PhaseController() {
     
     setLoading(true);
     try {
-      const phase = await contract.currentPhase();
+      const [phase, round, candidates] = await Promise.all([
+        contract.currentPhase(),
+        contract.currentRound(),
+        contract.getAllCandidates(),
+      ]);
       setCurrentPhase(Number(phase));
-      
-      const candidates = await contract.getAllCandidates();
+      setCurrentRound(Number(round));
       setCandidateCount(candidates.length);
     } catch (err) {
       console.error('Error fetching phase:', err);
@@ -79,6 +84,25 @@ export default function PhaseController() {
     }
   };
 
+  const handleStartNewElection = async () => {
+    if (!contract) return;
+    setTxLoading(true);
+    setError('');
+    setSuccess('');
+
+    try {
+      const tx = await contract.startNewElection('', keepCandidates);
+      await tx.wait();
+      await fetchPhase();
+      setSuccess('Periode pemilu baru berhasil dimulai (fase kembali ke Pendaftaran)!');
+    } catch (err) {
+      console.error('Start new election error:', err);
+      setError(err.reason || err.message || 'Gagal memulai periode baru');
+    } finally {
+      setTxLoading(false);
+    }
+  };
+
   const getPhaseColor = (phase) => {
     switch (phase) {
       case PHASES.REGISTRATION: return 'bg-blue-500';
@@ -98,12 +122,18 @@ export default function PhaseController() {
         Kontrol Fase Pemilihan
       </h2>
 
-      <div className="mb-6">
-        <p className="text-sm text-pradita-gray-600 mb-2">Status Saat Ini:</p>
-        <div className={`${getPhaseColor(currentPhase)} text-white px-6 py-3 rounded-lg inline-block`}>
-          <span className="text-lg font-bold">
-            {currentPhase !== null ? PHASE_NAMES[currentPhase] : 'Loading...'}
-          </span>
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-sm text-pradita-gray-600 mb-2">Status Saat Ini:</p>
+          <div className={`${getPhaseColor(currentPhase)} text-white px-6 py-3 rounded-lg inline-block`}>
+            <span className="text-lg font-bold">
+              {currentPhase !== null ? PHASE_NAMES[currentPhase] : 'Loading...'}
+            </span>
+          </div>
+        </div>
+        <div className="bg-white/5 border border-white/10 px-4 py-2 rounded-lg text-right">
+          <p className="text-xs text-pradita-gray-500">Periode Aktif</p>
+          <p className="text-lg font-bold text-pradita-gold">Periode #{currentRound}</p>
         </div>
       </div>
 
@@ -177,8 +207,27 @@ export default function PhaseController() {
         )}
 
         {currentPhase === PHASES.ENDED && (
-          <div className="alert-info text-center">
-            Pemilihan telah selesai.
+          <div className="space-y-3 pt-2 border-t border-white/10">
+            <div className="alert-info text-center text-sm">
+              Pemilihan Periode #{currentRound} telah selesai.
+            </div>
+            <label className="flex items-center space-x-2 text-sm text-gray-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={keepCandidates}
+                onChange={(e) => setKeepCandidates(e.target.checked)}
+                className="rounded border-white/20"
+                disabled={txLoading}
+              />
+              <span>Pertahankan daftar kandidat (suara direset ke 0)</span>
+            </label>
+            <button
+              onClick={handleStartNewElection}
+              disabled={txLoading}
+              className="btn-secondary w-full disabled:opacity-50"
+            >
+              {txLoading ? '⏳ Memproses Transaksi...' : '🔄 Mulai Periode Pemilu Baru'}
+            </button>
           </div>
         )}
 
